@@ -255,7 +255,7 @@ function drawYT(q){
   const h=document.createElement("div");h.style.cssText="cursor:default;font-weight:800";h.textContent="En YouTube";q.appendChild(h);
   const msg=m=>{const d=document.createElement("div");d.style.cssText="cursor:default;color:var(--mut)";d.textContent=m;q.appendChild(d)};
   if(ytRes==="cargando")return msg("Buscando en YouTube…");
-  if(ytRes==="error")return msg("No pude conectar con YouTube. Revisa tu conexión.");
+  if(ytRes==="error")return msg("No pude buscar en YouTube: los servicios gratuitos que usa la app están caídos o bloqueados ahora mismo. Busca el video en YouTube, copia su enlace y pégalo en el campo de enlace de abajo.");
   if(!ytRes.length)return msg("Sin resultados.");
   ytRes.forEach(x=>{const d=document.createElement("div");d.textContent=x.title+" — "+(x.uploaderName||"")+" ("+fmt(x.duration)+")";d.onclick=()=>playYT(vid(x),x.title,x.duration);q.appendChild(d)});
 }
@@ -278,12 +278,19 @@ function playYT(id,title,dur){
     if(r)setLyrics(r.txt);else $("stage").innerHTML='<p id="empty">No encontré la letra. Pulsa “Letra” para buscarla con otro nombre o pegarla.</p>';
   }).catch(()=>{if(yMode==="yt")$("stage").innerHTML='<p id="empty">No pude conectar con el servicio de letras.</p>'});
 }
-const PIPED=["https://pipedapi.kavin.rocks","https://api.piped.private.coffee","https://pipedapi.adminforge.de"];
+const PIPED=["https://pipedapi.kavin.rocks","https://api.piped.private.coffee","https://pipedapi.adminforge.de","https://api.piped.yt","https://pipedapi.drgns.space","https://pipedapi.owo.si","https://pipedapi.ducks.party","https://piped-api.codespace.cz","https://pipedapi.reallyaweso.me","https://pipedapi.darkness.services","https://pipedapi.orangenet.cc","https://piped-api.privacy.com.de"];
 function yc(func,args){try{$("yt").contentWindow.postMessage(JSON.stringify({event:"command",func,args:args||[]}),"*")}catch(e){}}
 function quitarVideo(){yMode=null;$("yt").removeAttribute("src");$("vs").textContent="Video: buscando…"}
 async function pipedSearch(q){
-  for(const b of PIPED){try{const r=await fetch(b+"/search?q="+enc(q)+"&filter=videos");if(!r.ok)continue;const j=await r.json();if(j.items)return j.items}catch(e){}}
-  return null;
+  const ctl=PIPED.map(()=>new AbortController());
+  const one=(b,i)=>{
+    const t=setTimeout(()=>ctl[i].abort(),8000);
+    return fetch(b+"/search?q="+enc(q)+"&filter=videos",{signal:ctl[i].signal})
+      .then(r=>{if(!r.ok)throw 0;return r.json()})
+      .then(j=>{if(!j.items||!j.items.length)throw 0;ctl.forEach((c,k)=>{if(k!==i)c.abort()});return j.items})
+      .finally(()=>clearTimeout(t));
+  };
+  try{return await Promise.any(PIPED.map(one))}catch(e){return null}
 }
 const vid=it=>{const m=(it.url||"").match(/v=([\w-]{11})/);return m&&m[1]};
 function ponerVideo(id,mode){
