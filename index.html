@@ -38,6 +38,14 @@ textarea{width:100%;height:40vh;background:var(--bg);color:var(--tx);border:1px 
 #bgw{position:fixed;inset:0;overflow:hidden;z-index:-1;opacity:.4;pointer-events:none}
 #yt{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%);border:0}
 .l{text-shadow:0 1px 8px var(--bg),0 0 2px var(--bg)}
+#fsbar{display:none;position:fixed;left:0;right:0;bottom:0;justify-content:center;gap:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.6);z-index:5}
+body.fs.show #fsbar{display:flex}
+body.fs header,body.fs #dock{display:none}
+body.fs{background:#000}
+body.fs #bgw{opacity:.9}
+body.fs .l{color:#fff;text-shadow:0 2px 10px #000}
+body.fs .l.cur{color:#ffd166;font-size:40px}
+body.fs .l.past{opacity:.5}
 #yl{flex:1;min-width:120px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:0 10px;font:inherit}
 </style></head><body>
 <div id="bgw"><iframe id="yt" title="Video de fondo" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
@@ -62,16 +70,18 @@ textarea{width:100%;height:40vh;background:var(--bg);color:var(--tx);border:1px 
     <button id="prev" aria-label="Anterior">⏮</button>
     <button id="play" class="pri" style="min-width:96px">Reproducir</button>
     <button id="next" aria-label="Siguiente">⏭</button>
-    <button id="blyr">Letra</button>
+    <button id="blyr">Letra</button><button id="fs">Pantalla completa</button>
   </div>
   <div class="row"><label for="vox">Quitar voz</label><input id="vox" type="range" min="0" max="100" value="100"><span class="t" id="voxv">100%</span></div>
   <div class="row"><label for="spd">Velocidad</label><input id="spd" type="range" min="70" max="130" value="100"><span class="t" id="spdv">1.00×</span></div>
   <div class="row"><label>Letra</label><button id="om">−0.5 s</button><button id="op">+0.5 s</button><button id="ms">La voz empieza ahora</button><span class="t" id="ov">desfase 0 s</span></div>
-  <div class="row"><button id="vt" class="on">Video: sí</button><input id="yl" type="text" placeholder="enlace de YouTube (opcional)"><button id="yb">Usar</button></div>
+  <div class="row"><button id="vt" class="on">Video: sí</button><button id="kt" class="on">Karaoke: sí</button><input id="yl" type="text" placeholder="enlace de YouTube (opcional)"><button id="yb">Usar</button></div>
   <div class="t" id="vs">Video: sin cargar</div>
   <div class="row"><button id="mic">Micrófono: apagado</button><input id="mv" type="range" min="0" max="150" value="100" aria-label="Volumen del micrófono"></div>
   <div id="warn">Usa audífonos con el micrófono encendido para evitar el acople. “Quitar voz” funciona mejor en canciones estéreo con la voz al centro.</div>
 </section>
+
+<div id="fsbar"><button id="fsp" class="pri">⏯ Pausa / Reproducir</button><button id="fsx">Salir</button></div>
 
 <dialog id="dlg"><div class="row" style="margin-bottom:10px"><input id="qs" type="text" placeholder="artista y título" style="flex:1;min-width:140px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:0 10px;font:inherit"><button id="bs">Buscar letra</button></div><p>O pega la letra a mano. Si tiene marcas de tiempo [mm:ss.xx] se sincroniza.</p><textarea id="ta"></textarea><div class="row" style="margin-top:10px"><button id="ok" class="pri">Usar letra</button><button id="no">Cancelar</button></div></dialog>
 
@@ -165,7 +175,7 @@ function drawQ(){
 $("bus").oninput=()=>{if(!$("bus").value.trim())ytRes=null;$("q").classList.add("open");drawQ()};
 $("bus").onkeydown=e=>{if(e.key==="Enter"){buscarYT($("bus").value);e.target.blur()}};
 
-function limpiar(n){return n.replace(/[\(\[][^\)\]]*[\)\]]/g," ").replace(/official|video|lyrics?|letra|audio|hd|hq/gi," ").replace(/[_]+/g," ").replace(/\s+/g," ").trim()}
+function limpiar(n){return n.replace(/[\(\[][^\)\]]*[\)\]]/g," ").replace(/\b(official|video|lyrics?|letra|audio|hd|hq|karaoke|instrumental|pista|backing track|con letra|sin voz|version)\b/gi," ").replace(/[_]+/g," ").replace(/\s+/g," ").trim()}
 const enc=encodeURIComponent;
 async function lrcApi(params){
   const r=await fetch("https://lrclib.net/api/search?"+params);
@@ -246,13 +256,29 @@ $("blyr").onclick=()=>{if(idx<0&&yMode!=="yt")return;$("qs").value=limpiar(idx>=
 $("no").onclick=()=>$("dlg").close();
 $("ok").onclick=()=>{setLyrics($("ta").value);$("dlg").close()};
 $("mv").oninput=setMicVol;
+let karaokeOn=true;
+$("kt").onclick=()=>{karaokeOn=!karaokeOn;$("kt").textContent="Karaoke: "+(karaokeOn?"sí":"no");$("kt").classList.toggle("on",karaokeOn);if($("bus").value.trim())buscarYT($("bus").value)};
+$("fs").onclick=()=>{
+  const el=document.documentElement;
+  if(document.fullscreenElement){document.exitFullscreen();return}
+  const r=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(r)Promise.resolve(r.call(el)).catch(()=>{});
+};
+document.addEventListener("fullscreenchange",()=>{const on=!!document.fullscreenElement;document.body.classList.toggle("fs",on);if(!on)document.body.classList.remove("show")});
+$("stage").addEventListener("click",()=>{
+  if(!document.body.classList.contains("fs"))return;
+  document.body.classList.toggle("show");clearTimeout(window._ft);
+  window._ft=setTimeout(()=>document.body.classList.remove("show"),3500);
+});
+$("fsp").onclick=()=>$("play").click();
+$("fsx").onclick=()=>document.exitFullscreen();
 let videoOn=true,yMode=null,ytRes=null,ytTime=0,ytDur=0,ytPlaying=false,ytStamp=0,ytTitle="";
 const isPaused=()=>yMode==="yt"?!ytPlaying:audio.paused;
 const T=()=>yMode==="yt"?ytTime+(ytPlaying?(performance.now()-ytStamp)/1000:0):audio.currentTime;
 const D=()=>yMode==="yt"?ytDur:audio.duration;
 function drawYT(q){
   if(!ytRes)return;
-  const h=document.createElement("div");h.style.cssText="cursor:default;font-weight:800";h.textContent="En YouTube";q.appendChild(h);
+  const h=document.createElement("div");h.style.cssText="cursor:default;font-weight:800";h.textContent="En YouTube"+(karaokeOn?" (versiones karaoke)":"");q.appendChild(h);
   const msg=m=>{const d=document.createElement("div");d.style.cssText="cursor:default;color:var(--mut)";d.textContent=m;q.appendChild(d)};
   if(ytRes==="cargando")return msg("Buscando en YouTube…");
   if(ytRes==="error")return msg("No pude buscar en YouTube: los servicios gratuitos que usa la app están caídos o bloqueados ahora mismo. Busca el video en YouTube, copia su enlace y pégalo en el campo de enlace de abajo.");
@@ -262,7 +288,7 @@ function drawYT(q){
 async function buscarYT(q){
   q=q.trim();if(!q)return;
   ytRes="cargando";$("q").classList.add("open");drawQ();
-  const its=await pipedSearch(q);
+  const its=await pipedSearch(karaokeOn&&!/karaoke/i.test(q)?q+" karaoke":q);
   ytRes=its?its.filter(x=>vid(x)&&x.duration>0).slice(0,8):"error";
   drawQ();
 }
