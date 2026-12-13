@@ -43,7 +43,8 @@ textarea{width:100%;height:40vh;background:var(--bg);color:var(--tx);border:1px 
 <div id="bgw"><iframe id="yt" title="Video de fondo" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 <header>
   <h1>Karaoke</h1>
-  <div class="row">
+  <div class="row" style="flex:1;justify-content:flex-end">
+    <input id="bus" type="search" placeholder="Buscar canción…" aria-label="Buscar canción" style="flex:1;min-width:110px;max-width:260px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--panel);color:var(--tx);padding:0 12px;font:inherit">
     <label class="btn pri">Cargar canciones<input id="file" type="file" accept="audio/*,.lrc,.txt" multiple hidden></label>
     <button id="bq" aria-label="Lista de canciones">Lista</button>
   </div>
@@ -156,8 +157,12 @@ function load(i){
 function play(){initAudio();ctx.resume();audio.play()}
 function drawQ(){
   const q=$("q");q.innerHTML="";
-  tracks.forEach((t,i)=>{const d=document.createElement("div");d.textContent=t.name+(t.lrc?"  (con letra)":"");if(i===idx)d.className="cur";d.onclick=()=>{load(i);play()};q.appendChild(d)});
+  const f=$("bus").value.trim().toLowerCase();let n=0;
+  tracks.forEach((t,i)=>{if(f&&!t.name.toLowerCase().includes(f))return;n++;const d=document.createElement("div");d.textContent=t.name+(t.lrc?"  (con letra)":"");if(i===idx)d.className="cur";d.onclick=()=>{load(i);play()};q.appendChild(d)});
+  if(!n)q.innerHTML='<div style="cursor:default;color:var(--mut)">'+(tracks.length?"Ninguna canción coincide.":"Aún no cargaste canciones.")+"</div>";
 }
+$("bus").oninput=()=>{$("q").classList.add("open");drawQ()};
+$("bus").onkeydown=e=>{if(e.key==="Enter"){const f=$("bus").value.trim().toLowerCase();const i=tracks.findIndex(t=>t.name.toLowerCase().includes(f));if(i>=0){load(i);play();$("q").classList.remove("open");e.target.blur()}}};
 
 function limpiar(n){return n.replace(/[\(\[][^\)\]]*[\)\]]/g," ").replace(/official|video|lyrics?|letra|audio|hd|hq/gi," ").replace(/[_]+/g," ").replace(/\s+/g," ").trim()}
 const enc=encodeURIComponent;
