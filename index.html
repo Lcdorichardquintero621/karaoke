@@ -46,6 +46,9 @@ body.fs #bgw{opacity:.9}
 body.fs .l{color:#fff;text-shadow:0 2px 10px #000}
 body.fs .l.cur{color:#ffd166;font-size:40px}
 body.fs .l.past{opacity:.5}
+body.nolyr #stage{opacity:0}
+body.nolyr #yt{width:min(100vw,177.78vh);height:min(56.25vw,100vh);top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%)}
+body.nolyr.fs #yt{top:50%;transform:translate(-50%,-50%)}
 #yl{flex:1;min-width:120px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:0 10px;font:inherit}
 </style></head><body>
 <div id="bgw"><iframe id="yt" title="Video de fondo" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
@@ -257,7 +260,12 @@ $("no").onclick=()=>$("dlg").close();
 $("ok").onclick=()=>{setLyrics($("ta").value);$("dlg").close()};
 $("mv").oninput=setMicVol;
 let karaokeOn=true;
-$("kt").onclick=()=>{karaokeOn=!karaokeOn;$("kt").textContent="Karaoke: "+(karaokeOn?"sí":"no");$("kt").classList.toggle("on",karaokeOn);if($("bus").value.trim())buscarYT($("bus").value)};
+function aplicarVista(){
+  const o=yMode==="yt"&&karaokeOn;
+  document.body.classList.toggle("nolyr",o);
+  $("bgw").style.opacity=o?"1":(yMode==="yt"?".6":"");
+}
+$("kt").onclick=()=>{karaokeOn=!karaokeOn;$("kt").textContent="Karaoke: "+(karaokeOn?"sí":"no");$("kt").classList.toggle("on",karaokeOn);aplicarVista();if($("bus").value.trim())buscarYT($("bus").value)};
 $("fs").onclick=()=>{
   const el=document.documentElement;
   if(document.fullscreenElement){document.exitFullscreen();return}
@@ -298,7 +306,7 @@ function playYT(id,title,dur){
   lines=[];synced=false;$("stage").innerHTML='<p id="empty">Buscando la letra…</p>';
   videoOn=true;$("vt").textContent="Video: sí";$("vt").classList.add("on");
   ponerVideo(id,"yt");
-  $("vs").textContent="YouTube: el audio es el del video, “Quitar voz” no funciona aquí.";
+  $("vs").textContent="YouTube: el audio es el del video, “Quitar voz” no funciona aquí."+(karaokeOn?" Se muestra la letra del video.":"");
   buscarLetra(limpiar(title)).then(r=>{
     if(yMode!=="yt")return;
     if(r)setLyrics(r.txt);else $("stage").innerHTML='<p id="empty">No encontré la letra. Pulsa “Letra” para buscarla con otro nombre o pegarla.</p>';
@@ -306,7 +314,7 @@ function playYT(id,title,dur){
 }
 const PIPED=["https://pipedapi.kavin.rocks","https://api.piped.private.coffee","https://pipedapi.adminforge.de","https://api.piped.yt","https://pipedapi.drgns.space","https://pipedapi.owo.si","https://pipedapi.ducks.party","https://piped-api.codespace.cz","https://pipedapi.reallyaweso.me","https://pipedapi.darkness.services","https://pipedapi.orangenet.cc","https://piped-api.privacy.com.de"];
 function yc(func,args){try{$("yt").contentWindow.postMessage(JSON.stringify({event:"command",func,args:args||[]}),"*")}catch(e){}}
-function quitarVideo(){yMode=null;$("yt").removeAttribute("src");$("vs").textContent="Video: buscando…"}
+function quitarVideo(){yMode=null;aplicarVista();$("yt").removeAttribute("src");$("vs").textContent="Video: buscando…"}
 async function pipedSearch(q){
   const ctl=PIPED.map(()=>new AbortController());
   const one=(b,i)=>{
@@ -320,7 +328,7 @@ async function pipedSearch(q){
 }
 const vid=it=>{const m=(it.url||"").match(/v=([\w-]{11})/);return m&&m[1]};
 function ponerVideo(id,mode){
-  yMode=mode;$("bgw").style.opacity=mode==="yt"?".6":"";
+  yMode=mode;aplicarVista();
   $("bgw").style.display=videoOn?"":"none";
   $("vs").textContent=mode==="orig"?"Video: original de la canción":mode==="land"?"Video: paisaje (no encontré el original)":"Video: tu enlace";
   $("yt").src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute="+(mode==="yt"?0:1)+"&controls=0&"+(mode==="yt"?"":"loop=1&playlist="+id+"&")+"modestbranding=1&playsinline=1&rel=0&enablejsapi=1";
