@@ -2,6 +2,10 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Karaoke</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e0245e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f0fa;--panel:#fff;--tx:#2a1d3d;--mut:#7a6b90;--ac:#e0245e;--hi:#b45309;--ln:#e3d9ef;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -56,6 +60,7 @@ body.nolyr.fs #yt{top:50%;transform:translate(-50%,-50%)}
   <h1>Karaoke</h1>
   <div class="row" style="flex:1;justify-content:flex-end">
     <input id="bus" type="search" placeholder="Buscar canción o artista…" aria-label="Buscar canción" style="flex:1;min-width:110px;max-width:260px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--panel);color:var(--tx);padding:0 12px;font:inherit">
+    <button id="inst" hidden>Instalar app</button>
     <label class="btn pri">Cargar canciones<input id="file" type="file" accept="audio/*,.lrc,.txt" multiple hidden></label>
     <button id="bq" aria-label="Lista de canciones">Lista</button>
   </div>
@@ -374,5 +379,10 @@ $("mic").onclick=async()=>{
   }catch(err){$("mic").textContent="Sin permiso de micrófono: actívalo en los ajustes del navegador"}
 };
 requestAnimationFrame(tick);
+let instEv=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("inst").hidden=false});
+window.addEventListener("appinstalled",()=>{$("inst").hidden=true;instEv=null});
+$("inst").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("inst").hidden=true};
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>
