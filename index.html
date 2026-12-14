@@ -53,6 +53,10 @@ body.fs .l.past{opacity:.5}
 body.nolyr #stage{opacity:0}
 body.nolyr #yt{width:min(100vw,177.78vh);height:min(56.25vw,100vh);top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%)}
 body.nolyr.fs #yt{top:50%;transform:translate(-50%,-50%)}
+body.vid #stage{pointer-events:none}
+body.vid #bgw{pointer-events:auto}
+#fsm{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:6;opacity:.85}
+body.fs #fsm{display:block}
 #yl{flex:1;min-width:120px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:0 10px;font:inherit}
 </style></head><body>
 <div id="bgw"><iframe id="yt" title="Video de fondo" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
@@ -89,6 +93,7 @@ body.nolyr.fs #yt{top:50%;transform:translate(-50%,-50%)}
   <div id="warn">Usa audífonos con el micrófono encendido para evitar el acople. “Quitar voz” funciona mejor en canciones estéreo con la voz al centro.</div>
 </section>
 
+<button id="fsm" aria-label="Controles">☰</button>
 <div id="fsbar"><button id="fsp" class="pri">⏯ Pausa / Reproducir</button><button id="fsx">Salir</button></div>
 
 <dialog id="dlg"><div class="row" style="margin-bottom:10px"><input id="qs" type="text" placeholder="artista y título" style="flex:1;min-width:140px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);padding:0 10px;font:inherit"><button id="bs">Buscar letra</button></div><p>O pega la letra a mano. Si tiene marcas de tiempo [mm:ss.xx] se sincroniza.</p><textarea id="ta"></textarea><div class="row" style="margin-top:10px"><button id="ok" class="pri">Usar letra</button><button id="no">Cancelar</button></div></dialog>
@@ -268,6 +273,7 @@ let karaokeOn=true;
 function aplicarVista(){
   const o=yMode==="yt"&&karaokeOn;
   document.body.classList.toggle("nolyr",o);
+  document.body.classList.toggle("vid",!!yMode&&videoOn);
   $("bgw").style.opacity=o?"1":(yMode==="yt"?".6":"");
 }
 $("kt").onclick=()=>{karaokeOn=!karaokeOn;$("kt").textContent="Karaoke: "+(karaokeOn?"sí":"no");$("kt").classList.toggle("on",karaokeOn);aplicarVista();if($("bus").value.trim())buscarYT($("bus").value)};
@@ -283,6 +289,7 @@ $("stage").addEventListener("click",()=>{
   document.body.classList.toggle("show");clearTimeout(window._ft);
   window._ft=setTimeout(()=>document.body.classList.remove("show"),3500);
 });
+$("fsm").onclick=()=>{document.body.classList.toggle("show");clearTimeout(window._ft);window._ft=setTimeout(()=>document.body.classList.remove("show"),3500)};
 $("fsp").onclick=()=>$("play").click();
 $("fsx").onclick=()=>document.exitFullscreen();
 let videoOn=true,yMode=null,ytRes=null,ytTime=0,ytDur=0,ytPlaying=false,ytStamp=0,ytTitle="";
@@ -367,7 +374,7 @@ window.addEventListener("message",e=>{
     $("vs").textContent=c==153?"YouTube bloqueó el video (error 153): abre esta página desde un sitio web https, no como archivo local.":"Este video no se puede mostrar (error "+c+").";
   }
 });
-$("vt").onclick=()=>{if(yMode==="yt")return;videoOn=!videoOn;$("vt").textContent="Video: "+(videoOn?"sí":"no");$("vt").classList.toggle("on",videoOn);$("bgw").style.display=videoOn?"":"none";if(videoOn&&idx>=0&&!$("yt").getAttribute("src"))buscarVideo(tracks[idx].name,idx);if(!videoOn){yc("pauseVideo")}};
+$("vt").onclick=()=>{if(yMode==="yt")return;videoOn=!videoOn;aplicarVista();$("vt").textContent="Video: "+(videoOn?"sí":"no");$("vt").classList.toggle("on",videoOn);$("bgw").style.display=videoOn?"":"none";if(videoOn&&idx>=0&&!$("yt").getAttribute("src"))buscarVideo(tracks[idx].name,idx);if(!videoOn){yc("pauseVideo")}};
 $("yb").onclick=()=>{const m=$("yl").value.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);if(m){videoOn=true;$("bgw").style.display="";ponerVideo(m[1],"manual")}else $("vs").textContent="Ese enlace no parece de YouTube."};
 $("mic").onclick=async()=>{
   initAudio();ctx.resume();
